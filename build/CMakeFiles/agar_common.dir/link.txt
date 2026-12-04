@@ -1,0 +1,2 @@
+D:\mingw64\bin\ar.exe qc libagar_common.a CMakeFiles/agar_common.dir/common/world.cpp.obj
+D:\mingw64\bin\ranlib.exe libagar_common.a
