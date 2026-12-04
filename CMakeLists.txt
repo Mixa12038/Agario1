@@ -3,6 +3,7 @@ project(AgarClone)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+<<<<<<< HEAD
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.0)
@@ -15,18 +16,31 @@ find_package(Boost REQUIRED COMPONENTS system)
 find_package(SFML COMPONENTS graphics window system REQUIRED)
 
 #общая библиотека мир, протокол
+=======
+
+# На Linux
+find_package(Boost REQUIRED COMPONENTS system)
+find_package(SFML 2.5 COMPONENTS graphics window system REQUIRED)
+
+# Общая библиотека (мир, протокол)
+>>>>>>> 9bd05865f682bf0511a767e3278b978089426b99
 add_library(agar_common
     common/world.cpp
 )
 target_include_directories(agar_common PUBLIC common)
 target_link_libraries(agar_common PUBLIC Boost::system)
 
+<<<<<<< HEAD
 #сервер
+=======
+# Сервер (ТВОЙ)
+>>>>>>> 9bd05865f682bf0511a767e3278b978089426b99
 add_executable(agar_server
     server/main.cpp
     server/tcp_session.cpp
     server/udp_server.cpp
 )
+<<<<<<< HEAD
 target_include_directories(agar_server PRIVATE server common)
 
 #клиент
@@ -45,3 +59,13 @@ else()
     target_link_libraries(agar_server PRIVATE agar_common pthread)
     target_link_libraries(agar_client PRIVATE agar_common sfml-graphics sfml-window sfml-system pthread)
 endif()
+=======
+target_link_libraries(agar_server PRIVATE agar_common)
+
+# Клиент (НАПАРНИКА)
+add_executable(agar_client
+    client/main.cpp
+    client/client.cpp
+)
+target_link_libraries(agar_client PRIVATE agar_common sfml-graphics sfml-window sfml-system)
+>>>>>>> 9bd05865f682bf0511a767e3278b978089426b99
