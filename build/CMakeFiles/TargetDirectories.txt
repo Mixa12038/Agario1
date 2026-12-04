@@ -1,5 +1,0 @@
-D:/Agario1/build/CMakeFiles/agar_common.dir
-D:/Agario1/build/CMakeFiles/agar_server.dir
-D:/Agario1/build/CMakeFiles/agar_client.dir
-D:/Agario1/build/CMakeFiles/edit_cache.dir
-D:/Agario1/build/CMakeFiles/rebuild_cache.dir

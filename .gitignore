@@ -1,0 +1,8 @@
+build/
+*.exe
+*.dll
+*.obj
+*.a
+*.o
+CMakeCache.txt
+CMakeFiles/
