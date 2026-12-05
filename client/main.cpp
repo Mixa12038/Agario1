@@ -79,7 +79,7 @@ int main() {
             }
         }
 
-       
+        // --- ќбновление логики ---
 
         // ѕолучаем позицию мыши в мировых координатах (относительно камеры)
         sf::Vector2i mousePixelPos = sf::Mouse::getPosition(window);
