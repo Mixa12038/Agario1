@@ -14,7 +14,7 @@ struct CellView
     float x = 0.f;
     float y = 0.f;
     float radius = 0.f;
-    std::uint8_t kind = 0; // 1 — игрок, 2 — еда
+    std::uint8_t kind = 0;
 };
 
 class World

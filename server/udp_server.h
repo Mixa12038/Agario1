@@ -11,14 +11,15 @@
 
 using udp = net::ip::udp;
 
-class UdpServer : public std::enable_shared_from_this<UdpServer> {
+class UdpServer : public std::enable_shared_from_this<UdpServer>
+{
 public:
-    UdpServer(const UdpServer&) = delete;
-    UdpServer& operator=(const UdpServer&) = delete;
-    UdpServer(UdpServer&&) = delete;
-    UdpServer& operator=(UdpServer&&) = delete;
+    UdpServer(const UdpServer &) = delete;
+    UdpServer &operator=(const UdpServer &) = delete;
+    UdpServer(UdpServer &&) = delete;
+    UdpServer &operator=(UdpServer &&) = delete;
 
-    UdpServer(net::io_context& ioc, std::uint16_t port);
+    UdpServer(net::io_context &ioc, std::uint16_t port);
 
     void start();
     void register_client(std::uint32_t id, udp::endpoint ep);

@@ -10,18 +10,19 @@
 
 using tcp = net::ip::tcp;
 
-class UdpServer; // forward declaration
+class UdpServer;
 class World;
 
-class TcpSession : public std::enable_shared_from_this<TcpSession> {
+class TcpSession : public std::enable_shared_from_this<TcpSession>
+{
 public:
     // Сессия — ресурс (сокет). Копировать нельзя.
-    TcpSession(const TcpSession&) = delete;
-    TcpSession& operator=(const TcpSession&) = delete;
-    TcpSession(TcpSession&&) = delete;
-    TcpSession& operator=(TcpSession&&) = delete;
+    TcpSession(const TcpSession &) = delete;
+    TcpSession &operator=(const TcpSession &) = delete;
+    TcpSession(TcpSession &&) = delete;
+    TcpSession &operator=(TcpSession &&) = delete;
 
-    TcpSession(tcp::socket sock, UdpServer& udp, World& world);
+    TcpSession(tcp::socket sock, UdpServer &udp, World &world);
     ~TcpSession();
 
     void start();
@@ -34,8 +35,8 @@ private:
     void async_write(std::vector<std::uint8_t> data);
 
     tcp::socket sock_;
-    UdpServer& udp_;   // ссылка: не владею, только смотрю
-    World& world_;     // ссылка: не владею
+    UdpServer &udp_;
+    World &world_;
 
     std::uint8_t hdr_[3]{};
     std::vector<std::uint8_t> body_;

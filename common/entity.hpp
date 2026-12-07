@@ -2,7 +2,8 @@
 
 #include "vector2d.hpp"
 
-class Entity {
+class Entity
+{
 public:
     virtual ~Entity() = default;
 
@@ -10,7 +11,8 @@ public:
     virtual float radius() const = 0;
     virtual Vector2 position() const = 0;
 
-    bool intersects(const Entity& other) const {
+    bool intersects(const Entity &other) const
+    {
         const float reach = radius() + other.radius();
         return (position() - other.position()).length() < reach;
     }
