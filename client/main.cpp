@@ -9,6 +9,13 @@ static const std::string SERVER_HOST = "127.0.0.1";
 static const std::uint16_t TCP_PORT = 9002;
 static const std::uint16_t UDP_PORT = 9003;
 
+// ================= ГРАНИЦЫ МИРА =================
+// Поменяйте эти значения, если на сервере мир другого размера.
+static const float WORLD_MIN_X = -1000.f;
+static const float WORLD_MAX_X =  1000.f;
+static const float WORLD_MIN_Y = -1000.f;
+static const float WORLD_MAX_Y =  1000.f;
+
 enum class State { Menu, Play };
 
 int main(int argc, char** argv) {
@@ -21,7 +28,7 @@ int main(int argc, char** argv) {
     sf::Font font;
     bool fontLoaded = font.openFromFile("assets/arial.ttf");
     if (!fontLoaded)
-        std::cerr << "[client] ��������������: assets/arial.ttf �� ������ � ����� �� ����� �����\n";
+        std::cerr << "[client] Предупреждение: assets/arial.ttf не найден, текст не будет отображаться\n";
 
     GameClient client;
     State state = State::Menu;
@@ -31,8 +38,16 @@ int main(int argc, char** argv) {
     sf::View camera(sf::FloatRect({ 0.f, 0.f }, { 1280.f, 720.f }));
     camera.setCenter({ 0.f, 0.f });
 
+    // Прямоугольник границ мира (для отрисовки)
+    sf::RectangleShape worldBorder;
+    worldBorder.setPosition({ WORLD_MIN_X, WORLD_MIN_Y });
+    worldBorder.setSize({ WORLD_MAX_X - WORLD_MIN_X, WORLD_MAX_Y - WORLD_MIN_Y });
+    worldBorder.setFillColor(sf::Color::Transparent);
+    worldBorder.setOutlineColor(sf::Color(200, 50, 50, 180));
+    worldBorder.setOutlineThickness(8.f);
+
     while (window.isOpen()) {
-        // ================= ������� =================
+        // ================= СОБЫТИЯ =================
         while (const std::optional event = window.pollEvent()) {
             if (event->is<sf::Event::Closed>()) {
                 window.close();
@@ -48,13 +63,13 @@ int main(int argc, char** argv) {
                     else if (ch == 13 || ch == 10) { // Enter
                         if (playerName.empty()) playerName = "Player";
                         if (client.connect(host, TCP_PORT, UDP_PORT, playerName)) {
-                            std::cout << "���������� ��� '" << playerName
+                            std::cout << "Подключён как '" << playerName
                                 << "', id=" << client.my_id() << "\n";
                             state = State::Play;
                             dead = false;
                         }
                         else {
-                            std::cerr << "�� ������� ������������\n";
+                            std::cerr << "Не удалось подключиться\n";
                         }
                     }
                     else if (ch >= 32 && ch < 127 && playerName.size() < 32) {
@@ -75,7 +90,7 @@ int main(int argc, char** argv) {
             }
         }
 
-        // ================= ���� =================
+        // ================= МЕНЮ =================
         if (state == State::Menu) {
             window.clear(sf::Color(20, 20, 30));
 
@@ -91,7 +106,7 @@ int main(int argc, char** argv) {
                 window.draw(title);
 
                 sf::Text label(font);
-                label.setString("������� ��� ������:");
+                label.setString("Введите имя игрока:");
                 label.setCharacterSize(28);
                 label.setFillColor(sf::Color(200, 200, 200));
                 sf::FloatRect lb = label.getLocalBounds();
@@ -100,7 +115,7 @@ int main(int argc, char** argv) {
                 label.setPosition({ 640.f, 300.f });
                 window.draw(label);
 
-                // ���� �����
+                // Поле ввода
                 sf::RectangleShape box({ 520.f, 56.f });
                 box.setFillColor(sf::Color(40, 40, 60));
                 box.setOutlineColor(sf::Color(100, 100, 160));
@@ -121,7 +136,7 @@ int main(int argc, char** argv) {
                 window.draw(input);
 
                 sf::Text hint(font);
-                hint.setString("������� Enter ��� �����");
+                hint.setString("Нажмите Enter для входа");
                 hint.setCharacterSize(22);
                 hint.setFillColor(sf::Color(150, 150, 170));
                 sf::FloatRect hb = hint.getLocalBounds();
@@ -135,12 +150,12 @@ int main(int argc, char** argv) {
             continue;
         }
 
-        // ================= ����� ������ =================
+        // ================= ЭКРАН СМЕРТИ =================
         if (dead) {
             window.clear(sf::Color(60, 20, 20));
             if (fontLoaded) {
                 sf::Text text(font);
-                text.setString("��� �����!\n������� ����� �������, ����� ��������� � ����");
+                text.setString("Вы мертвы!\nНажмите любую клавишу, чтобы вернуться в меню");
                 text.setCharacterSize(36);
                 text.setFillColor(sf::Color::White);
                 sf::FloatRect b = text.getLocalBounds();
@@ -153,7 +168,7 @@ int main(int argc, char** argv) {
             continue;
         }
 
-        // ================= ���� =================
+        // ================= ИГРА =================
         sf::Vector2i mousePixel = sf::Mouse::getPosition(window);
         sf::Vector2f mouseWorld = window.mapPixelToCoords(mousePixel, camera);
         sf::Vector2f centerWorld = camera.getCenter();
@@ -162,6 +177,16 @@ int main(int argc, char** argv) {
         float len = std::sqrt(dir.x * dir.x + dir.y * dir.y);
         if (len > 1.f) dir /= len;
         else dir = { 0.f, 0.f };
+
+        // ---- Ограничение у границ мира ----
+        // Если игрок у края и мышь «тянет» за границу — не даём направлению
+        // указывать наружу. Используем позицию камеры (центр = позиция игрока).
+        const float edgeEps = 1.f;
+        if (centerWorld.x <= WORLD_MIN_X + edgeEps && dir.x < 0.f) dir.x = 0.f;
+        if (centerWorld.x >= WORLD_MAX_X - edgeEps && dir.x > 0.f) dir.x = 0.f;
+        if (centerWorld.y <= WORLD_MIN_Y + edgeEps && dir.y < 0.f) dir.y = 0.f;
+        if (centerWorld.y >= WORLD_MAX_Y - edgeEps && dir.y > 0.f) dir.y = 0.f;
+
         client.set_direction(dir.x, dir.y);
 
         std::vector<CellView> snap = client.cells();
@@ -184,6 +209,35 @@ int main(int argc, char** argv) {
         window.clear(sf::Color(30, 30, 40));
         window.setView(camera);
 
+        // ---- Рисуем границы мира ----
+        window.draw(worldBorder);
+
+        // Дополнительно: залить «внешнюю» область лёгкой штриховкой/цветом,
+        // чтобы визуально было понятно, где стена.
+        sf::RectangleShape outsideTop;
+        outsideTop.setPosition({ WORLD_MIN_X - 4000.f, WORLD_MIN_Y - 4000.f });
+        outsideTop.setSize({ (WORLD_MAX_X - WORLD_MIN_X) + 8000.f, 4000.f });
+        outsideTop.setFillColor(sf::Color(40, 40, 60));
+        window.draw(outsideTop);
+
+        sf::RectangleShape outsideBottom;
+        outsideBottom.setPosition({ WORLD_MIN_X - 4000.f, WORLD_MAX_Y });
+        outsideBottom.setSize({ (WORLD_MAX_X - WORLD_MIN_X) + 8000.f, 4000.f });
+        outsideBottom.setFillColor(sf::Color(40, 40, 60));
+        window.draw(outsideBottom);
+
+        sf::RectangleShape outsideLeft;
+        outsideLeft.setPosition({ WORLD_MIN_X - 4000.f, WORLD_MIN_Y });
+        outsideLeft.setSize({ 4000.f, WORLD_MAX_Y - WORLD_MIN_Y });
+        outsideLeft.setFillColor(sf::Color(40, 40, 60));
+        window.draw(outsideLeft);
+
+        sf::RectangleShape outsideRight;
+        outsideRight.setPosition({ WORLD_MAX_X, WORLD_MIN_Y });
+        outsideRight.setSize({ 4000.f, WORLD_MAX_Y - WORLD_MIN_Y });
+        outsideRight.setFillColor(sf::Color(40, 40, 60));
+        window.draw(outsideRight);
+
         for (const auto& c : snap) {
             sf::CircleShape shape(c.radius);
             shape.setOrigin({ c.radius, c.radius });
@@ -195,12 +249,12 @@ int main(int argc, char** argv) {
                 shape.setOutlineThickness(3.f);
             }
             else {
-                sf::Uint8 r = static_cast<sf::Uint8>(100 + (c.id * 53) % 155);
-                sf::Uint8 g = static_cast<sf::Uint8>(100 + (c.id * 97) % 155);
-                sf::Uint8 b = static_cast<sf::Uint8>(100 + (c.id * 31) % 155);
+                std::uint8_t r = static_cast<std::uint8_t>(100 + (c.id * 53) % 155);
+                std::uint8_t g = static_cast<std::uint8_t>(100 + (c.id * 97) % 155);
+                std::uint8_t b = static_cast<std::uint8_t>(100 + (c.id * 31) % 155);
                 shape.setFillColor(sf::Color(r, g, b));
 
-                if (c.kind == 1) { // �����
+                if (c.kind == 1) { // игрок
                     if (myCell->radius > c.radius * 1.15f) {
                         shape.setOutlineColor(sf::Color(0, 255, 0, 200));
                         shape.setOutlineThickness(3.f);
@@ -219,7 +273,7 @@ int main(int argc, char** argv) {
             }
             window.draw(shape);
 
-            // ��� ��� ��������
+            // Имя игрока
             if (fontLoaded && c.kind == 1 && !c.name.empty()) {
                 sf::Text name(font);
                 name.setString(c.name);
