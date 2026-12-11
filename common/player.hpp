@@ -3,12 +3,14 @@
 #include "entity.hpp"
 
 #include <cstdint>
+#include <string>
 
 class Player final : public Entity
 {
 public:
-    Player(std::uint32_t id, Vector2 pos, float radius)
-        : id_(id), pos_(pos), radius_(radius) {}
+    Player(std::uint32_t id, Vector2 pos, float radius, std::string name = {})
+        : id_(id), pos_(pos), radius_(radius), name_(std::move(name)) {
+    }
 
     void update(float dt) override
     {
@@ -20,6 +22,7 @@ public:
     Vector2 position() const override { return pos_; }
 
     std::uint32_t id() const noexcept { return id_; }
+    const std::string& name() const noexcept { return name_; }
 
     void set_direction(Vector2 dir) { dir_ = dir; }
     void set_position(Vector2 pos) { pos_ = pos; }
@@ -30,4 +33,5 @@ private:
     Vector2 pos_{};
     Vector2 dir_{};
     float radius_ = 16.f;
+    std::string name_;
 };

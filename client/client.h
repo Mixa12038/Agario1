@@ -20,25 +20,25 @@ public:
     GameClient();
     ~GameClient();
 
-    GameClient(const GameClient &) = delete;
-    GameClient &operator=(const GameClient &) = delete;
+    GameClient(const GameClient&) = delete;
+    GameClient& operator=(const GameClient&) = delete;
 
-    // �����������. ���������� true, ���� TCP-���������� �����������
-    // � ������� Welcome � player_id. UDP-����� ����������� �����.
-    bool connect(const std::string &host,
-                 std::uint16_t tcp_port,
-                 std::uint16_t udp_port);
+    // Подключение. Возвращает true, если TCP-соединение установлено
+    // и получен Welcome с player_id. UDP-сокет открывается сразу.
+    bool connect(const std::string& host,
+        std::uint16_t tcp_port,
+        std::uint16_t udp_port,
+        const std::string& player_name);
 
     void disconnect();
 
     bool is_connected() const { return connected_.load(); }
     std::uint32_t my_id() const { return my_id_; }
 
-    // ������������� ����������� ��������. ���������������.
-    // ���������� �� �������� (������) ������.
+    // Устанавливает направление движения. Потокобезопасно.
     void set_direction(float dx, float dy);
 
-    // ���������� ����� ���������� ��������. ���������������.
+    // Возвращает копию последнего снапшота. Потокобезопасно.
     std::vector<CellView> cells() const;
 
 private:
@@ -65,10 +65,8 @@ private:
     std::vector<std::uint8_t> body_;
     std::vector<std::uint8_t> tcp_out_;
 
-    // �������� direction_ � snapshot_
     mutable std::mutex dir_mutex_;
     float dir_x_ = 0.f, dir_y_ = 0.f;
-    std::atomic<bool> dir_dirty_{false};
 
     mutable std::mutex snap_mutex_;
     std::vector<CellView> snapshot_;
@@ -76,8 +74,8 @@ private:
     std::uint8_t udp_recv_[65536]{};
     udp::endpoint udp_sender_{};
 
-    std::atomic<bool> connected_{false};
-    std::atomic<bool> running_{false};
+    std::atomic<bool> connected_{ false };
+    std::atomic<bool> running_{ false };
     std::uint32_t my_id_ = 0;
 
     std::string server_host_;

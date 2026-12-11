@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 struct CellView
@@ -15,6 +16,7 @@ struct CellView
     float y = 0.f;
     float radius = 0.f;
     std::uint8_t kind = 0;
+    std::string name;
 };
 
 class World
@@ -22,9 +24,11 @@ class World
 public:
     static constexpr float kMap = 2000.f;
 
-    std::uint32_t add_player(Vector2 pos, float radius = 18.f);
+    std::uint32_t add_player(Vector2 pos, float radius = 18.f, std::string name = {});
     void remove_player(std::uint32_t id);
     void set_direction(std::uint32_t id, Vector2 dir);
+
+    bool has_player(std::uint32_t id) const;
 
     void tick(float dt);
 
@@ -36,7 +40,7 @@ public:
 private:
     void spawn_food_if_needed();
     void eat();
-    Player *find_player(std::uint32_t id);
+    Player* find_player(std::uint32_t id);
 
     std::vector<std::unique_ptr<Entity>> entities_;
     std::uint32_t next_id_ = 1;

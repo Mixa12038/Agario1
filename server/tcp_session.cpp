@@ -2,9 +2,11 @@
 #include "protocol.hpp"
 
 #include <iostream>
+#include <string>
 
-TcpSession::TcpSession(tcp::socket sock, UdpServer &udp, World &world)
-    : sock_(std::move(sock)), udp_(udp), world_(world) {}
+TcpSession::TcpSession(tcp::socket sock, UdpServer& udp, World& world)
+    : sock_(std::move(sock)), udp_(udp), world_(world) {
+}
 
 TcpSession::~TcpSession()
 {
@@ -35,7 +37,7 @@ void TcpSession::async_write(std::vector<std::uint8_t> data)
     if (closed_)
         return;
     if (writing_)
-        return;
+        return; // одна запись за раз
 
     outgoing_ = std::move(data);
     writing_ = true;
@@ -107,7 +109,13 @@ void TcpSession::handle_message(std::uint8_t type)
 
     if (msg == TcpMsgType::Join && !joined_)
     {
-        player_id_ = world_.add_player(Vector2{0.f, 0.f});
+        std::string playerName = "Player";
+        if (auto n = protocol::read_join(body_))
+        {
+            if (!n->empty())
+                playerName = *n;
+        }
+        player_id_ = world_.add_player(Vector2{ 0.f, 0.f }, 18.f, playerName);
         joined_ = true;
         async_write(protocol::make_welcome(player_id_));
         return;
@@ -115,6 +123,12 @@ void TcpSession::handle_message(std::uint8_t type)
 
     if (msg == TcpMsgType::Input && joined_)
     {
+        // Если игрока съели — молча закрываем сессию.
+        if (!world_.has_player(player_id_))
+        {
+            close();
+            return;
+        }
         if (auto dir = protocol::read_input(body_))
         {
             world_.set_direction(player_id_, *dir);

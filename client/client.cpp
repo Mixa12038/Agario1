@@ -7,8 +7,8 @@
 
 GameClient::GameClient()
     : io_(),
-      tcp_sock_(io_),
-      udp_sock_(io_)
+    tcp_sock_(io_),
+    udp_sock_(io_)
 {
 }
 
@@ -17,9 +17,10 @@ GameClient::~GameClient()
     disconnect();
 }
 
-bool GameClient::connect(const std::string &host,
-                         std::uint16_t tcp_port,
-                         std::uint16_t udp_port)
+bool GameClient::connect(const std::string& host,
+    std::uint16_t tcp_port,
+    std::uint16_t udp_port,
+    const std::string& player_name)
 {
     if (running_.load())
         return false;
@@ -29,27 +30,25 @@ bool GameClient::connect(const std::string &host,
 
     try
     {
-        // --- TCP: ������ � ����������� (���������, ���� ��� ��� ������) ---
+        // --- TCP: резолв и подключение ---
         tcp::resolver resolver(io_);
         auto endpoints = resolver.resolve(host, std::to_string(tcp_port));
         net::connect(tcp_sock_, endpoints);
 
-        // --- UDP: ��������� ����� (IPv4, ��������� ����) ---
+        // --- UDP: открываем сокет ---
         udp_sock_.open(udp::v4());
 
-        // ������ UDP-��������� �������
         udp::resolver udp_resolver(io_);
         udp_server_ep_ = *udp_resolver.resolve(udp::v4(), host, std::to_string(udp_port)).begin();
 
-        // --- ��������� io-����� ---
+        // --- Запускаем io-поток ---
         running_.store(true);
-        io_thread_ = std::thread([this]
-                                 { io_thread_main(); });
+        io_thread_ = std::thread([this] { io_thread_main(); });
 
-        // --- ���������� Join �� TCP ---
-        tcp_send(protocol::make_join());
+        // --- Отправляем Join с именем ---
+        tcp_send(protocol::make_join(player_name));
 
-        // --- ��� Welcome � player_id (� ���������) ---
+        // --- Ждём Welcome ---
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
         while (!connected_.load())
         {
@@ -63,7 +62,7 @@ bool GameClient::connect(const std::string &host,
         }
         return true;
     }
-    catch (const std::exception &e)
+    catch (const std::exception& e)
     {
         std::cerr << "[client] connect error: " << e.what() << "\n";
         running_.store(false);
@@ -73,13 +72,11 @@ bool GameClient::connect(const std::string &host,
 
 void GameClient::disconnect()
 {
-    if (!running_.exchange(false))
-    {
-        // ���� ���� �� running, ���������� ��������� ������� ������
-    }
+    running_.exchange(false);
+
     boost::system::error_code ec;
 
-    // �������� Leave (best-effort)
+    // Leave (best-effort)
     if (connected_.load() && tcp_sock_.is_open())
     {
         boost::system::error_code wec;
@@ -103,38 +100,36 @@ void GameClient::io_thread_main()
 {
     try
     {
-        // ��������� ����������� ������ TCP � ���� UDP
         do_tcp_read_header();
         do_udp_receive();
 
-        // ������������� �������� Input (��������, 30 ��)
+        // Периодическая отправка Input (~30 Гц)
         auto input_timer = std::make_shared<net::steady_timer>(io_);
         std::function<void()> send_input;
         send_input = [this, input_timer, &send_input]()
-        {
-            if (!running_.load())
-                return;
-            input_timer->expires_after(std::chrono::milliseconds(33));
-            input_timer->async_wait([this, input_timer, &send_input](boost::system::error_code ec)
-                                    {
-                if (ec) return;
-                if (connected_.load()) {
-                    float dx, dy;
+            {
+                if (!running_.load())
+                    return;
+                input_timer->expires_after(std::chrono::milliseconds(33));
+                input_timer->async_wait([this, input_timer, &send_input](boost::system::error_code ec)
                     {
-                        std::lock_guard<std::mutex> lk(dir_mutex_);
-                        dx = dir_x_;
-                        dy = dir_y_;
-                    }
-                    // ������ ��� � ���� (0,0), ����� ������ ����, ��� ������ ���
-                    tcp_send(protocol::make_input(Vector2{dx, dy}));
-                }
-                send_input(); });
-        };
+                        if (ec) return;
+                        if (connected_.load()) {
+                            float dx, dy;
+                            {
+                                std::lock_guard<std::mutex> lk(dir_mutex_);
+                                dx = dir_x_;
+                                dy = dir_y_;
+                            }
+                            tcp_send(protocol::make_input(Vector2{ dx, dy }));
+                        }
+                        send_input(); });
+            };
         send_input();
 
         io_.run();
     }
-    catch (const std::exception &e)
+    catch (const std::exception& e)
     {
         std::cerr << "[client] io error: " << e.what() << "\n";
         running_.store(false);
@@ -145,10 +140,6 @@ void GameClient::io_thread_main()
 
 void GameClient::tcp_send(std::vector<std::uint8_t> data)
 {
-    // ������� ���������� ������ � Input ���������, ���������� �� ��������.
-    // �� ����� �� ����������� io-�����, ������ async_write � ��������.
-    // ��� �������� ���������� ���������� write � ��������� �� �����,
-    // ��� ��� �� ���������� � io-������ (����� ������� Join � �� �� �� run()).
     boost::system::error_code ec;
     net::write(tcp_sock_, net::buffer(data), ec);
     if (ec)
@@ -221,12 +212,11 @@ void GameClient::handle_tcp_message(std::uint8_t type)
             connected_.store(true);
             std::cout << "[client] Welcome, player_id=" << my_id_ << "\n";
 
-            // �������������� �� UDP � ��� player_id
+            // Регистрируемся на UDP — шлём player_id
             udp_send_register();
         }
         return;
     }
-    // ������ ��������� ������->������ �� TCP ���� �� ����������
 }
 
 // ---------------- UDP ----------------
@@ -259,6 +249,7 @@ void GameClient::do_udp_receive()
             if (!ec && n > 0)
             {
                 auto cells = protocol::read_snapshot(udp_recv_, n);
+                if (cells)
                 {
                     std::lock_guard<std::mutex> lk(snap_mutex_);
                     snapshot_ = std::move(*cells);
