@@ -10,7 +10,7 @@ namespace
 {
     float rand_coord()
     {
-        return static_cast<float>(std::rand() % 2000) - 1000.f;
+        return static_cast<float>(std::rand() % 4000) - 2000.f;
     }
 }
 
@@ -80,7 +80,7 @@ void World::spawn_food_if_needed()
         {
             return dynamic_cast<Food*>(entity.get()) != nullptr;
         }));
-    if (food_count >= 40)
+    if (food_count >= 200)
     {
         return;
     }
@@ -102,14 +102,14 @@ void World::eat()
             if (other.get() == player)
                 continue;
             if (std::find(dead.begin(), dead.end(), other.get()) != dead.end())
-                continue; // уже съеден кем-то другим в этом тике
+                continue; // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ-пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
 
-            // --- Еда ---
+            // --- пїЅпїЅпїЅ ---
             if (dynamic_cast<Food*>(other.get()) != nullptr)
             {
                 if (player->intersects(*other))
                 {
-                    // Прирост по площади
+                    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
                     const float playerArea = player->radius() * player->radius();
                     const float foodArea = other->radius() * other->radius();
                     player->grow(std::sqrt(playerArea + foodArea) - player->radius());
@@ -118,21 +118,21 @@ void World::eat()
                 continue;
             }
 
-            // --- Другой игрок ---
+            // --- пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ ---
             auto* prey = dynamic_cast<Player*>(other.get());
             if (prey == nullptr)
                 continue;
 
-            // В Agar.io съесть можно, только если ты заметно больше (15%)
+            // пїЅ Agar.io пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ (15%)
             if (player->radius() <= prey->radius() * 1.15f)
                 continue;
 
-            // И только если центр жертвы попал внутрь охотника
+            // пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             const float dist = (player->position() - prey->position()).length();
             if (dist >= player->radius())
                 continue;
 
-            // Прирост по площади
+            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             const float playerArea = player->radius() * player->radius();
             const float preyArea = prey->radius() * prey->radius();
             const float newRadius = std::sqrt(playerArea + preyArea);
@@ -160,10 +160,11 @@ void World::tick(float dt)
         entity->update(dt);
         if (auto* player = dynamic_cast<Player*>(entity.get()))
         {
+            const float r = player->radius();
             player->set_position(Vector2{
-                std::clamp(player->position().x(), -kMap, kMap),
-                std::clamp(player->position().y(), -kMap, kMap),
-                });
+                std::clamp(player->position().x(), -kMap + r, kMap - r),
+                std::clamp(player->position().y(), -kMap + r, kMap - r),
+            });
         }
     }
     eat();
@@ -175,7 +176,6 @@ void World::tick(float dt)
         spawn_food_if_needed();
     }
 }
-
 std::vector<CellView> World::snapshot() const
 {
     std::vector<CellView> out;
@@ -199,4 +199,5 @@ std::vector<CellView> World::snapshot() const
         out.push_back(std::move(cell));
     }
     return out;
-}
+}   
+

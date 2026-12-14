@@ -9,7 +9,7 @@ public:
 
     void update(float) override {}
 
-    float radius() const override { return 5.f; }
+    float radius() const override { return 10.f; }
     Vector2 position() const override { return pos_; }
 
 private:

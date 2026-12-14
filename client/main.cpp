@@ -10,10 +10,10 @@ static const std::uint16_t TCP_PORT = 9002;
 static const std::uint16_t UDP_PORT = 9003;
 
 // ================= ГРАНИЦЫ МИРА =================
-static const float WORLD_MIN_X = -1000.f;
-static const float WORLD_MAX_X = 1000.f;
-static const float WORLD_MIN_Y = -1000.f;
-static const float WORLD_MAX_Y = 1000.f;
+static const float WORLD_MIN_X = -2000.f;
+static const float WORLD_MAX_X = 2000.f;
+static const float WORLD_MIN_Y = -2000.f;
+static const float WORLD_MAX_Y = 2000.f;
 
 enum class State { Menu, Play };
 
@@ -176,12 +176,26 @@ int main(int argc, char** argv) {
 
         // ================= ЭКРАН СМЕРТИ =================
         if (dead) {
-            window.clear(sf::Color::White);
+            window.clear(sf::Color(180, 20, 20));   // красный фон
+
+            // Чёрная рамка по краю окна (сдвинута внутрь на половину толщины,
+            // чтобы не обрезалась за пределами окна)
+            const float borderThickness = 12.f;
+            sf::RectangleShape border({
+                1280.f - borderThickness,
+                720.f - borderThickness
+                });
+            border.setPosition({ borderThickness / 2.f, borderThickness / 2.f });
+            border.setFillColor(sf::Color::Transparent);
+            border.setOutlineColor(sf::Color::Black);
+            border.setOutlineThickness(borderThickness);
+            window.draw(border);
+
             if (fontLoaded) {
                 sf::Text text(font);
                 text.setString("Вы мертвы!\nНажмите любую клавишу, чтобы вернуться в меню");
                 text.setCharacterSize(36);
-                text.setFillColor(sf::Color(40, 20, 20));
+                text.setFillColor(sf::Color::Black);   // чёрный текст на красном
                 sf::FloatRect b = text.getLocalBounds();
                 text.setOrigin({ b.position.x + b.size.x / 2.f,
                                 b.position.y + b.size.y / 2.f });
@@ -265,7 +279,7 @@ int main(int argc, char** argv) {
 
             if (c.id == client.my_id()) {
                 shape.setFillColor(sf::Color::Green);
-                shape.setOutlineColor(sf::Color::White);
+                shape.setOutlineColor(sf::Color::Black);   // ← чёрная обводка
                 shape.setOutlineThickness(3.f);
             }
             else if (c.kind == 1) {
